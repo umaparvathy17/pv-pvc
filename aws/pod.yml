@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app
+spec:
+  containers:
+  - name: app
+    image: nginx
+    volumeMounts:
+    - name: data-vol     # Must match volumes[].name below
+      mountPath: /app/data  # Path INSIDE the container
+  volumes:
+  - name: data-vol
+    persistentVolumeClaim:
+      claimName: my-pvc  # Must match PVC metadata.name above

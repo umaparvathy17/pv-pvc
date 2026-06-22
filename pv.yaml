@@ -1,0 +1,43 @@
+# ─── PersistentVolume for MongoDB ───
+# This PV provides 2Gi of storage on the host node for MongoDB data persistence.
+# In production, replace hostPath with cloud storage (EBS, GCE PD, Azure Disk).
+
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: mongo-pv
+  namespace: kids-skills
+  labels:
+    app: mongo
+    type: local
+spec:
+  capacity:
+    storage: 2Gi
+  accessModes:
+    - ReadWriteOnce          # Only one node can mount at a time
+  persistentVolumeReclaimPolicy: Retain   # Keep data even after PVC is deleted
+  storageClassName: manual
+  hostPath:
+    path: /mnt/data/mongo    # Path on the host node where data is stored
+
+---
+# ─── PersistentVolume for Server Logs/Uploads ───
+# This PV provides 1Gi for server-side persistent data (logs, uploads, etc.)
+
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: server-pv
+  namespace: kids-skills
+  labels:
+    app: server
+    type: local
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  hostPath:
+    path: /mnt/data/server

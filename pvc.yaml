@@ -1,0 +1,36 @@
+# ─── PersistentVolumeClaim for MongoDB ───
+# This PVC requests storage from mongo-pv for MongoDB data persistence.
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongo-pvc
+  namespace: kids-skills
+  labels:
+    app: mongo
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: manual     # Must match PV's storageClassName
+  resources:
+    requests:
+      storage: 2Gi            # Must be <= PV capacity
+
+---
+# ─── PersistentVolumeClaim for Server ───
+# This PVC requests storage from server-pv for server logs/uploads.
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: server-pvc
+  namespace: kids-skills
+  labels:
+    app: server
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: manual
+  resources:
+    requests:
+      storage: 1Gi

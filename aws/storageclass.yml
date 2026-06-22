@@ -1,0 +1,12 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ebs-sc           # Name referenced by PVC
+provisioner: ebs.csi.aws.com    # AWS EBS CSI driver
+volumeBindingMode: WaitForFirstConsumer  # Wait for pod to pick AZ first
+reclaimPolicy: Retain    # Keep EBS volume when PVC is deleted
+allowVolumeExpansion: true  # Allow PVC resize later
+parameters:
+  type: gp3              # EBS volume type (gp3 = recommended)
+  fsType: ext4           # Filesystem to format the volume with
+  encrypted: "true"     # Encrypt the EBS volume at rest

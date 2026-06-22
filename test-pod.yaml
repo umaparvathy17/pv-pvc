@@ -1,0 +1,24 @@
+# ─── Test Pod ───
+# Use this pod to verify PV/PVC is working correctly.
+# It mounts the mongo-pvc and lets you write/read test data.
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pv-test-pod
+  namespace: kids-skills
+  labels:
+    app: pv-test
+spec:
+  containers:
+    - name: busybox
+      image: busybox
+      command: ["sh", "-c", "echo 'PV/PVC test successful!' > /data/test.txt && cat /data/test.txt && sleep 3600"]
+      volumeMounts:
+        - name: test-storage
+          mountPath: /data
+  volumes:
+    - name: test-storage
+      persistentVolumeClaim:
+        claimName: mongo-pvc
+  restartPolicy: Never

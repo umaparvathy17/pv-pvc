@@ -1,0 +1,197 @@
+# ─── Namespace ───
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kids-skills
+  labels:
+    app: kids-skills
+
+---
+# ─── MongoDB Deployment (uses mongo-pvc) ───
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo
+  namespace: kids-skills
+  labels:
+    app: mongo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongo
+  template:
+    metadata:
+      labels:
+        app: mongo
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:7
+          ports:
+            - containerPort: 27017
+          volumeMounts:
+            - name: mongo-storage
+              mountPath: /data/db           # MongoDB default data directory
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+      volumes:
+        - name: mongo-storage
+          persistentVolumeClaim:
+            claimName: mongo-pvc            # Binds to mongo-pvc → mongo-pv
+
+---
+# ─── MongoDB Service ───
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+  namespace: kids-skills
+  labels:
+    app: mongo
+spec:
+  selector:
+    app: mongo
+  ports:
+    - port: 27017
+      targetPort: 27017
+  type: ClusterIP
+
+---
+# ─── Server Deployment (uses server-pvc) ───
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+  namespace: kids-skills
+  labels:
+    app: server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: server
+  template:
+    metadata:
+      labels:
+        app: server
+    spec:
+      containers:
+        - name: server
+          image: santhiyakrishdevops/kids-skills-server:latest
+          ports:
+            - containerPort: 5000
+          env:
+            - name: PORT
+              value: "5000"
+            - name: MONGO_URI
+              value: "mongodb://mongo.kids-skills.svc.cluster.local:27017/kids-skills"
+          volumeMounts:
+            - name: server-storage
+              mountPath: /app/data          # Server logs/uploads directory
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+      volumes:
+        - name: server-storage
+          persistentVolumeClaim:
+            claimName: server-pvc           # Binds to server-pvc → server-pv
+
+---
+# ─── Server Service ───
+apiVersion: v1
+kind: Service
+metadata:
+  name: server
+  namespace: kids-skills
+  labels:
+    app: server
+spec:
+  selector:
+    app: server
+  ports:
+    - port: 5000
+      targetPort: 5000
+  type: ClusterIP
+
+---
+# ─── Client Deployment ───
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: client
+  namespace: kids-skills
+  labels:
+    app: client
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: client
+  template:
+    metadata:
+      labels:
+        app: client
+    spec:
+      containers:
+        - name: client
+          image: santhiyakrishdevops/kids-skills-client:latest
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "100m"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+---
+# ─── Client Service ───
+apiVersion: v1
+kind: Service
+metadata:
+  name: client
+  namespace: kids-skills
+  labels:
+    app: client
+spec:
+  selector:
+    app: client
+  ports:
+    - port: 80
+      targetPort: 80
+  type: ClusterIP
